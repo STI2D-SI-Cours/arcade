@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<title>Speedrun : les conversions · Arcade</title>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #121a27; --panel2: #18233a; --line: #2a3a57;
+    --txt: #e6f1ff; --dim: #9fb2cc; --vert: #39ff88; --cyan: #3ad6ff;
+    --rose: #ff6bd9; --jaune: #ffd23f; --rouge: #ff6b6b;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--txt);
+    font-family: var(--mono); font-size: 17px; line-height: 1.45;
+    background-image:
+      linear-gradient(rgba(58,214,255,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(58,214,255,.05) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 48px; }
+  h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: .02em; }
+  a { color: var(--cyan); }
+  button { font-family: inherit; }
+  .cache { display: none !important; }
+  .dim { color: var(--dim); }
+  .petit { font-size: 14px; }
+
+  /* Titre */
+  .titre { text-align: center; margin: 18px 0 14px; }
+  .titre h1 { font-size: clamp(26px, 7vw, 44px); color: var(--vert);
+    text-shadow: 0 0 6px rgba(57,255,136,.6), 0 0 18px rgba(57,255,136,.35); }
+  .titre h1 span { color: var(--cyan); text-shadow: 0 0 6px rgba(58,214,255,.6), 0 0 18px rgba(58,214,255,.35); }
+  .titre p { margin: 6px 0 0; color: var(--dim); }
+  .bits { font-size: 13px; color: #4b6a8f; letter-spacing: .3em; overflow: hidden; white-space: nowrap; margin-top: 8px; }
+
+  .panneau { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
+  .panneau h2 { font-size: 17px; color: var(--cyan); margin-bottom: 8px; }
+  .regles li { margin: 4px 0; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 52px; padding: 12px 20px; border-radius: 12px; border: 2px solid var(--cyan);
+    background: transparent; color: var(--cyan); font-size: 17px; font-weight: 700; cursor: pointer;
+    transition: transform .08s, box-shadow .2s, background .2s;
+  }
+  .btn:hover { background: rgba(58,214,255,.1); }
+  .btn:active { transform: scale(.97); }
+  .btn:focus-visible, input:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
+  .btn.go {
+    display: flex; width: 100%; min-height: 84px; font-size: 32px; letter-spacing: .15em;
+    color: #04130b; background: var(--vert); border-color: var(--vert);
+    box-shadow: 0 0 18px rgba(57,255,136,.55); animation: pulse 1.6s ease-in-out infinite;
+  }
+  .btn.go:hover { background: #6bffaa; }
+  .btn.plein { background: var(--cyan); color: #031018; }
+  .btn.plein:hover { background: #7ae4ff; }
+  .btn.discret { border-color: var(--line); color: var(--dim); min-height: 44px; font-size: 15px; }
+  .btn.danger { border-color: #7a3340; color: #ffb3b3; min-height: 44px; font-size: 14px; }
+  .rangee { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .rangee .btn { flex: 1 1 200px; }
+
+  /* Barre du chrono */
+  .barre {
+    position: sticky; top: 0; z-index: 5; margin: 0 -14px 10px; padding: 10px 14px;
+    background: rgba(11,15,23,.94); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    backdrop-filter: blur(4px);
+  }
+  .chrono { font-size: 30px; font-weight: 800; color: var(--vert); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 8px rgba(57,255,136,.5); }
+  .chrono.alerte { color: var(--jaune); text-shadow: 0 0 8px rgba(255,210,63,.5); }
+  .chrono.critique { color: var(--rouge); text-shadow: 0 0 8px rgba(255,107,107,.6); animation: clignote 1s steps(2) infinite; }
+  .avance { text-align: right; font-size: 14px; color: var(--dim); }
+  .jauge { width: 120px; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .jauge i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width .2s; }
+
+  /* Questions */
+  .q {
+    display: grid; grid-template-columns: 1fr; gap: 6px;
+    background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cyan);
+    border-radius: 12px; padding: 10px 12px; margin: 10px 0;
+  }
+  .q.n2 { border-left-color: var(--rose); }
+  .q > * { min-width: 0; }
+  .q .tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--dim); }
+  .q .tete b { color: var(--txt); font-weight: 700; }
+  .etoiles { color: var(--jaune); white-space: nowrap; }
+  .q .enonce { font-size: 24px; font-weight: 800; letter-spacing: .06em; word-break: break-all; }
+  .q .enonce sub { font-size: 13px; color: var(--dim); letter-spacing: 0; font-weight: 400; }
+  .q label { display: flex; align-items: center; gap: 8px; }
+  .q input {
+    flex: 1; min-width: 0; width: 100%; font-family: var(--mono); font-size: 24px; font-weight: 700; letter-spacing: .08em;
+    padding: 10px 12px; min-height: 52px; border-radius: 10px; border: 2px solid var(--line);
+    background: #0a111d; color: var(--txt);
+  }
+  .q input::placeholder { color: #5d7392; font-weight: 400; letter-spacing: 0; font-size: 16px; }
+  .q input:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(58,214,255,.35); }
+  .q input.rempli { border-color: #3c6e8f; }
+  .egal { font-size: 22px; color: var(--dim); }
+
+  /* Résultats */
+  .resultat { text-align: center; }
+  .score-geant { font-size: clamp(56px, 18vw, 96px); font-weight: 900; line-height: 1; color: var(--vert);
+    text-shadow: 0 0 10px rgba(57,255,136,.6), 0 0 30px rgba(57,255,136,.3); }
+  .score-geant small { font-size: .4em; color: var(--dim); text-shadow: none; }
+  .temps-final { font-size: 24px; color: var(--cyan); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .rang { display: inline-block; margin-top: 14px; padding: 10px 18px; border-radius: 12px; border: 2px solid currentColor;
+    font-size: 22px; font-weight: 800; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .rang small { display: block; font-size: 13px; font-weight: 400; color: var(--dim); }
+  .record { margin-top: 12px; font-weight: 800; color: var(--jaune); text-shadow: 0 0 10px rgba(255,210,63,.6);
+    animation: pop .6s .2s cubic-bezier(.2,1.6,.4,1) both; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel2); font-size: 14px; }
+  .badge.on { border-color: var(--jaune); color: var(--jaune); box-shadow: 0 0 8px rgba(255,210,63,.3); }
+  .badge.off { color: #6f819c; }
+  .badge.neuf { animation: pop .5s .3s cubic-bezier(.2,1.6,.4,1) both; }
+
+  .coince { border-color: var(--rose); }
+  .coince h2 { color: var(--rose); }
+  .sens-ko { display: inline-block; margin: 3px 4px 3px 0; padding: 4px 8px; border-radius: 8px;
+    background: rgba(255,107,217,.12); border: 1px solid rgba(255,107,217,.5); }
+
+  .corr { border-left-width: 4px; }
+  .corr.ok { border-left-color: var(--vert); }
+  .corr.ko { border-left-color: var(--rouge); }
+  .corr .ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 18px; }
+  .corr .ligne code { font-family: var(--mono); font-weight: 800; font-size: 20px; }
+  .verdict { font-weight: 800; }
+  .ok .verdict { color: var(--vert); }
+  .ko .verdict { color: var(--rouge); }
+  .barre-txt { text-decoration: line-through; text-decoration-color: var(--rouge); color: #ffc2c2; }
+  .bonne { color: var(--vert); }
+  .note { color: var(--jaune); font-size: 15px; }
+  .methode { font-size: 15px; color: #cfe0f5; background: #0a111d; border: 1px dashed var(--line); border-radius: 8px;
+    padding: 8px 10px; margin-top: 4px; }
+  details.methode-ok summary { cursor: pointer; color: var(--dim); font-size: 14px; }
+
+  /* Prompt IA */
+  .ia textarea { width: 100%; min-height: 180px; margin-top: 10px; font-family: var(--mono); font-size: 13px;
+    background: #0a111d; color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .copie-ok { color: var(--vert); font-weight: 700; }
+
+  /* Progression */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .stat { background: var(--panel2); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 22px; color: var(--vert); font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--dim); }
+  .graphe { width: 100%; height: auto; margin-top: 10px; display: block; }
+  .historique { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  .historique td, .historique th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  .historique th { color: var(--dim); font-weight: 400; }
+  .pied { text-align: center; margin-top: 26px; font-size: 14px; color: var(--dim); }
+
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 12px rgba(57,255,136,.45); } 50% { box-shadow: 0 0 28px rgba(57,255,136,.8); } }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes clignote { 50% { opacity: .55; } }
+  @keyframes entree { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .entree { animation: entree .35s ease-out both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (min-width: 700px) {
+    body { font-size: 18px; }
+    .q { grid-template-columns: 1fr 1.1fr; align-items: center; }
+    .q .tete { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ ACCUEIL ============ -->
+<section id="accueil">
+  <div class="titre">
+    <h1>SPEEDRUN<br><span>conversions</span></h1>
+    <p>binaire · décimal · hexadécimal — 12 questions, 10 min max</p>
+    <div class="bits" aria-hidden="true">01010011 01010100 01001001 00110010 01000100</div>
+  </div>
+
+  <button class="btn go" id="btn-go" type="button">GO ▶</button>
+
+  <div class="panneau regles">
+    <h2>&gt; Règles</h2>
+    <ul>
+      <li>Sans calculatrice. Un brouillon, oui.</li>
+      <li>6 sens de conversion × 2 questions : <span class="etoiles">★</span> sur 4 bits, <span class="etoiles">★★</span> sur 8 bits.</li>
+      <li>Décimal → binaire : écris les <b>8 chiffres</b> (ex. <code>00001101</code>).</li>
+      <li>Le chrono tourne dès le GO. Arrêt automatique à 10 min.</li>
+      <li>Nouveaux nombres à chaque partie : rejoue pour battre ton record.</li>
+    </ul>
+  </div>
+
+  <div class="panneau" id="progression">
+    <h2>&gt; Ma progression</h2>
+    <div id="prog-contenu"></div>
+  </div>
+</section>
+
+<!-- ============ JEU ============ -->
+<section id="jeu" class="cache">
+  <div class="barre">
+    <div class="chrono" id="chrono" aria-label="Temps écoulé">00:00.0</div>
+    <div class="avance"><span id="nb-remplies">0</span>/12 remplies<div class="jauge"><i id="jauge"></i></div></div>
+  </div>
+  <form id="form-jeu" autocomplete="off" novalidate>
+    <div id="questions"></div>
+    <div class="rangee">
+      <button class="btn plein" type="submit" id="btn-valider">Valider ✔</button>
+    </div>
+    <div class="rangee">
+      <button class="btn discret" type="button" id="btn-abandon">Abandonner (non compté)</button>
+    </div>
+  </form>
+</section>
+
+<!-- ============ RÉSULTATS ============ -->
+<section id="resultats" class="cache">
+  <div class="panneau resultat" aria-live="polite">
+    <p class="dim" id="msg-fin"></p>
+    <div class="score-geant" id="score-final"></div>
+    <div class="temps-final" id="temps-final"></div>
+    <div id="rang"></div>
+    <div id="record"></div>
+    <div class="badges" id="badges-neufs"></div>
+  </div>
+
+  <div class="panneau coince cache" id="coince">
+    <h2>&gt; Ce qui coince</h2>
+    <div id="coince-contenu"></div>
+  </div>
+
+  <div class="rangee">
+    <button class="btn go" type="button" id="btn-rejouer" style="font-size:22px;min-height:64px">REJOUER ▶</button>
+  </div>
+
+  <div class="panneau ia">
+    <h2>&gt; Comprendre avec une IA</h2>
+    <p class="petit dim" style="margin:0 0 8px">Un prompt prêt à coller dans ChatGPT ou une autre IA : elle te guide pas à pas sur tes erreurs, sans te donner la réponse.</p>
+    <button class="btn" type="button" id="btn-prompt">Copier le prompt pour une IA</button>
+    <p class="petit dim" style="margin:8px 0 0">Optionnel. N'écris jamais ton nom dans une IA.</p>
+    <p id="copie-etat" class="petit" role="status"></p>
+    <textarea id="prompt-zone" class="cache" readonly aria-label="Prompt à copier"></textarea>
+  </div>
+
+  <h2 style="margin:22px 0 4px;color:var(--cyan);font-size:18px">&gt; Correction</h2>
+  <div id="correction"></div>
+
+  <div class="rangee">
+    <button class="btn" type="button" id="btn-accueil">Ma progression</button>
+  </div>
+</section>
+
+<p class="pied"><a href="../">← Arcade</a> · progression enregistrée sur cet appareil uniquement · aucun nom demandé</p>
+</main>
+
+<!-- ============ LOGIQUE (sans DOM, testable) ============ -->
+<script id="logique">
+var Speedrun = (function () {
+  "use strict";
+  var DUREE_MAX = 10 * 60 * 1000;
+  var NOMS = { bin: "binaire", dec: "décimal", hex: "hexadécimal" };
+  var SENS = [
+    { id: "bd", de: "bin", vers: "dec", label: "binaire → décimal" },
+    { id: "db", de: "dec", vers: "bin", label: "décimal → binaire" },
+    { id: "bh", de: "bin", vers: "hex", label: "binaire → hexadécimal" },
+    { id: "hb", de: "hex", vers: "bin", label: "hexadécimal → binaire" },
+    { id: "dh", de: "dec", vers: "hex", label: "décimal → hexadécimal" },
+    { id: "hd", de: "hex", vers: "dec", label: "hexadécimal → décimal" }
+  ];
+  var LETTRES = { 10: "A", 11: "B", 12: "C", 13: "D", 14: "E", 15: "F" };
+
+  function sensParId(id) { for (var i = 0; i < SENS.length; i++) if (SENS[i].id === id) return SENS[i]; return null; }
+  function bin(n, l) { var s = n.toString(2); while (s.length < l) s = "0" + s; return s; }
+  function hex(n) { return n.toString(16).toUpperCase(); }
+
+  // Largeur en bits : ★ = 4 bits, ★★ = 8 bits ; décimal → binaire toujours sur 8 chiffres
+  function largeur(sensId, niveau, cote) {
+    if (sensId === "db" && cote === "vers") return 8;
+    return niveau === 1 ? 4 : 8;
+  }
+  function ecrire(n, base, l) { return base === "bin" ? bin(n, l) : base === "hex" ? hex(n) : String(n); }
+
+  function tirer(min, max, deja, rng) {
+    var v, essais = 0;
+    do { v = min + Math.floor(rng() * (max - min + 1)); essais++; } while (deja[v] && essais < 1000);
+    deja[v] = true; return v;
+  }
+
+  // 12 questions : pour chaque sens, une ★ (2 à 15) et une ★★ (16 à 255), sans doublon
+  function generer(rng) {
+    rng = rng || Math.random;
+    var dejaN1 = {}, dejaN2 = {}, qs = [];
+    SENS.forEach(function (s) {
+      [1, 2].forEach(function (niveau) {
+        var v = niveau === 1 ? tirer(2, 15, dejaN1, rng) : tirer(16, 254, dejaN2, rng);
+        qs.push({
+          sens: s.id, niveau: niveau, valeur: v,
+          question: ecrire(v, s.de, largeur(s.id, niveau, "de")),
+          attendu: ecrire(v, s.vers, largeur(s.id, niveau, "vers"))
+        });
+      });
+    });
+    return qs;
+  }
+
+  function nettoyer(brut) { return String(brut == null ? "" : brut).replace(/[\s_. ]/g, ""); }
+
+  function lire(str, base) {
+    if (str.length > 20) return null;
+    if (base === "bin") return /^[01]+$/.test(str) ? parseInt(str, 2) : null;
+    if (base === "dec") return /^\d+$/.test(str) ? parseInt(str, 10) : null;
+    if (base === "hex") {
+      var s = str.replace(/^0x/i, "");
+      return /^[0-9a-f]+$/i.test(s) ? parseInt(s, 16) : null;
+    }
+    return null;
+  }
+
+  // Corrige une réponse : { ok, vide, invalide, note }
+  function corriger(q, brut) {
+    var s = sensParId(q.sens), str = nettoyer(brut);
+    if (str === "") return { ok: false, vide: true, donne: "" };
+    var v = lire(str, s.vers);
+    if (v === null) {
+      return { ok: false, invalide: true, donne: str,
+        note: "Ce n'est pas un nombre " + NOMS[s.vers] + (s.vers === "bin" ? " (seulement des 0 et des 1)." : s.vers === "hex" ? " (chiffres 0 à 9 et lettres A à F)." : " (seulement des chiffres 0 à 9).") };
+    }
+    var res = { ok: v === q.valeur, donne: s.vers === "hex" ? str.toUpperCase() : str };
+    if (res.ok && s.vers === "bin") {
+      var l = largeur(q.sens, q.niveau, "vers");
+      if (str.length !== l) {
+        res.note = "Juste ! Mais on attend " + l + " chiffres : " + q.attendu + (str.length < l ? " (complète avec des 0 à gauche)." : ".");
+      }
+    }
+    return res;
+  }
+
+  function nibble(n) { return n >= 10 ? LETTRES[n] + " = " + n : String(n); }
+  function poids(l) { var p = []; for (var i = l - 1; i >= 0; i--) p.push(Math.pow(2, i)); return p; }
+  function somme(n, l) {
+    var t = [];
+    poids(l).forEach(function (p) { if (n & p) t.push(p); });
+    return t.join(" + ");
+  }
+
+  // Explication courte de la méthode, avec les nombres de la question
+  function expliquer(q) {
+    var v = q.valeur, b8 = bin(v, 8), b4 = bin(v, 4), h = hex(v);
+    var hi = v >> 4, lo = v & 15;
+    switch (q.sens) {
+      case "bd":
+        var l = q.niveau === 1 ? 4 : 8;
+        return "Poids : " + poids(l).join(" ") + ". On additionne les poids sous les 1 : " + bin(v, l) + " = " + somme(v, l) + " = " + v + ".";
+      case "db":
+        return "On prend les poids 128 64 32 16 8 4 2 1, du plus grand au plus petit : " + v + " = " + somme(v, 8) + ", donc " + b8 + " (8 chiffres, avec des 0 à gauche).";
+      case "bh":
+        if (q.niveau === 1) return "4 bits = 1 chiffre hexa. " + b4 + " = " + somme(v, 4) + " = " + v + ", et " + v + (v >= 10 ? " s'écrit " + h + " (A=10 … F=15)." : " s'écrit " + h + " en hexa.");
+        return "On coupe en paquets de 4 bits, chaque paquet donne un chiffre hexa : " + bin(hi, 4) + " → " + hex(hi) + (hi >= 10 ? " (" + hi + ")" : "") + ", " + bin(lo, 4) + " → " + hex(lo) + (lo >= 10 ? " (" + lo + ")" : "") + ", donc " + h + ".";
+      case "hb":
+        if (q.niveau === 1) return "1 chiffre hexa = 4 bits. " + nibble(v) + " = " + somme(v, 4) + ", donc " + b4 + ".";
+        return "Chaque chiffre hexa donne 4 bits : " + hex(hi) + " → " + bin(hi, 4) + ", " + hex(lo) + " → " + bin(lo, 4) + ", donc " + b8 + ".";
+      case "dh":
+        if (q.niveau === 1) return v >= 10 ? "Au-delà de 9, on utilise des lettres : A=10, B=11, C=12, D=13, E=14, F=15. Donc " + v + " → " + h + "." : "De 0 à 9, le chiffre hexa est le même qu'en décimal : " + h + ".";
+        return "Combien de fois 16 ? " + v + " = " + hi + " × 16 + " + lo + ". Chiffres hexa : " + hi + " → " + hex(hi) + ", " + lo + " → " + hex(lo) + ", donc " + h + ".";
+      case "hd":
+        if (q.niveau === 1) return v >= 10 ? "A=10, B=11, C=12, D=13, E=14, F=15. Donc " + h + " = " + v + "." : "De 0 à 9, même valeur qu'en décimal : " + v + ".";
+        return "Le chiffre de gauche compte 16 fois : " + h + " = " + hi + " × 16 + " + lo + " = " + (hi * 16) + " + " + lo + " = " + v + ".";
+    }
+    return "";
+  }
+
+  function rang(score, ms) {
+    if (score === 12 && ms < 180000) return { nom: "Hacker hexa", couleur: "#ff6bd9", detail: "12/12 en moins de 3 min" };
+    if (score === 12) return { nom: "Maître de l'octet", couleur: "#ffd23f", detail: "sans faute ! Vise moins de 3 min" };
+    if (score >= 10) return { nom: "Octet confirmé", couleur: "#39ff88", detail: "10 ou 11 : presque parfait" };
+    if (score >= 7) return { nom: "Quartet en route", couleur: "#3ad6ff", detail: "la moitié du chemin est faite" };
+    return { nom: "Bit débutant", couleur: "#9fb2cc", detail: "chaque partie te fait progresser" };
+  }
+
+  // a meilleur que b ? (score plus haut, puis temps plus court)
+  function meilleur(a, b) {
+    if (!b) return true;
+    if (a.s !== b.s) return a.s > b.s;
+    return a.t < b.t;
+  }
+
+  var BADGES = [
+    { id: "premiere", icone: "▶", nom: "Première partie" },
+    { id: "parfait", icone: "★", nom: "Sans faute (12/12)" },
+    { id: "eclair", icone: "⚡", nom: "Éclair (10+ en moins de 3 min)" },
+    { id: "progres", icone: "↗", nom: "Progrès (mieux que la partie d'avant)" },
+    { id: "hexa", icone: "#", nom: "Pro de l'hexa (8/8 en hexa)" },
+    { id: "serie3", icone: "∞", nom: "Série de 3 parties à 10+" },
+    { id: "assidu", icone: "◆", nom: "Assidu (5 parties)" }
+  ];
+
+  // Badges gagnés par cette partie, compte tenu de l'historique précédent
+  function badgesPartie(partie, historique) {
+    var b = [];
+    var prec = historique.length ? historique[historique.length - 1] : null;
+    if (historique.length === 0) b.push("premiere");
+    if (partie.s === 12) b.push("parfait");
+    if (partie.s >= 10 && partie.t < 180000) b.push("eclair");
+    if (prec && partie.s > prec.s) b.push("progres");
+    if (partie.hexaOk === 8) b.push("hexa");
+    if (serie(historique.concat([partie])) >= 3) b.push("serie3");
+    if (historique.length + 1 >= 5) b.push("assidu");
+    return b;
+  }
+
+  // Nombre de parties consécutives (les dernières) à 10/12 ou plus
+  function serie(historique) {
+    var n = 0;
+    for (var i = historique.length - 1; i >= 0 && historique[i].s >= 10; i--) n++;
+    return n;
+  }
+
+  return { SENS: SENS, NOMS: NOMS, DUREE_MAX: DUREE_MAX, BADGES: BADGES, sensParId: sensParId,
+    generer: generer, corriger: corriger, expliquer: expliquer, rang: rang, meilleur: meilleur,
+    badgesPartie: badgesPartie, serie: serie, nettoyer: nettoyer, lire: lire, largeur: largeur };
+})();
+if (typeof module !== "undefined") module.exports = Speedrun;
+</script>
+
+<!-- ============ INTERFACE ============ -->
+<script>
+(function () {
+  "use strict";
+  var S = Speedrun;
+  var CLE = "speedrun-conversions-v1";
+  var $ = function (id) { return document.getElementById(id); };
+
+  var etat = { questions: [], debut: 0, minuteur: null, fini: false, confirmerVides: false, derniere: null };
+
+  // ---------- Stockage ----------
+  function charger() {
+    try {
+      var d = JSON.parse(localStorage.getItem(CLE) || "null");
+      if (d && Array.isArray(d.parties)) { d.badges = d.badges || []; return d; }
+    } catch (e) {}
+    return { parties: [], record: null, badges: [] };
+  }
+  function sauver(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) {} }
+
+  // ---------- Outils ----------
+  function temps(ms) {
+    var dixiemes = Math.floor(ms / 100), m = Math.floor(dixiemes / 600), s = Math.floor(dixiemes / 10) % 60, d = dixiemes % 10;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s + "." + d;
+  }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function montrer(id) {
+    ["accueil", "jeu", "resultats"].forEach(function (x) { $(x).classList.toggle("cache", x !== id); });
+    window.scrollTo(0, 0);
+  }
+  function dateCourte(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " " +
+      d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  // ---------- Jeu ----------
+  var PLACEHOLDER = { bin: "binaire", dec: "décimal", hex: "hexadécimal" };
+
+  function demarrer() {
+    etat.questions = S.generer();
+    etat.fini = false; etat.confirmerVides = false;
+    var zone = $("questions"); zone.innerHTML = "";
+    etat.questions.forEach(function (q, i) {
+      var s = S.sensParId(q.sens);
+      var bloc = el("div", "q entree" + (q.niveau === 2 ? " n2" : ""));
+      bloc.style.animationDelay = (i * 0.03) + "s";
+      var tete = el("div", "tete");
+      var t1 = el("span"); t1.appendChild(el("b", null, (i + 1) + ". ")); t1.appendChild(document.createTextNode(s.label));
+      tete.appendChild(t1); tete.appendChild(el("span", "etoiles", q.niveau === 1 ? "★" : "★★"));
+      bloc.appendChild(tete);
+      var enonce = el("div", "enonce", q.question);
+      enonce.appendChild(el("sub", null, " " + S.NOMS[s.de]));
+      bloc.appendChild(enonce);
+      var lab = el("label");
+      lab.appendChild(el("span", "egal", "="));
+      var inp = el("input");
+      inp.id = "r" + i; inp.type = "text"; inp.name = "r" + i;
+      inp.setAttribute("aria-label", "Question " + (i + 1) + " : " + s.label + " de " + q.question);
+      inp.setAttribute("autocomplete", "off"); inp.setAttribute("autocorrect", "off");
+      inp.setAttribute("spellcheck", "false"); inp.setAttribute("enterkeyhint", i < 11 ? "next" : "done");
+      if (s.vers === "hex") { inp.setAttribute("inputmode", "text"); inp.setAttribute("autocapitalize", "characters"); }
+      else { inp.setAttribute("inputmode", "numeric"); inp.setAttribute("autocapitalize", "off"); }
+      var l = S.largeur(q.sens, q.niveau, "vers");
+      inp.placeholder = s.vers === "bin" ? "binaire (" + l + " chiffres)" : PLACEHOLDER[s.vers];
+      inp.addEventListener("input", majAvance);
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          var suiv = $("r" + (i + 1));
+          if (suiv) suiv.focus(); else $("btn-valider").focus();
+        }
+      });
+      lab.appendChild(inp);
+      bloc.appendChild(lab);
+      zone.appendChild(bloc);
+    });
+    majAvance();
+    montrer("jeu");
+    etat.debut = Date.now();
+    clearInterval(etat.minuteur);
+    etat.minuteur = setInterval(tic, 100);
+    tic();
+    var p = $("r0"); if (p) p.focus({ preventScroll: true });
+  }
+
+  function tic() {
+    var ms = Date.now() - etat.debut;
+    var c = $("chrono");
+    c.textContent = temps(Math.min(ms, S.DUREE_MAX));
+    c.classList.toggle("alerte", ms >= 7 * 60000 && ms < 9 * 60000);
+    c.classList.toggle("critique", ms >= 9 * 60000);
+    if (ms >= S.DUREE_MAX) terminer(true);
+  }
+
+  function majAvance() {
+    var n = 0;
+    for (var i = 0; i < 12; i++) {
+      var inp = $("r" + i); if (!inp) continue;
+      var plein = S.nettoyer(inp.value) !== "";
+      inp.classList.toggle("rempli", plein);
+      if (plein) n++;
+    }
+    $("nb-remplies").textContent = n;
+    $("jauge").style.width = (n / 12 * 100) + "%";
+    etat.confirmerVides = false;
+    $("btn-valider").textContent = "Valider ✔";
+    return n;
+  }
+
+  function terminer(tempsEcoule) {
+    if (etat.fini) return;
+    etat.fini = true;
+    clearInterval(etat.minuteur);
+    var ms = Math.min(Date.now() - etat.debut, S.DUREE_MAX);
+    var res = etat.questions.map(function (q, i) { return S.corriger(q, $("r" + i).value); });
+    var score = res.filter(function (r) { return r.ok; }).length;
+    var rates = {}, hexaOk = 0;
+    etat.questions.forEach(function (q, i) {
+      if (!res[i].ok) rates[q.sens] = (rates[q.sens] || 0) + 1;
+      else if (/h/.test(q.sens)) hexaOk++;
+    });
+
+    var donnees = charger();
+    var partie = { d: new Date().toISOString(), s: score, t: ms, f: Object.keys(rates), hexaOk: hexaOk };
+    var gagnes = S.badgesPartie(partie, donnees.parties);
+    var nouveaux = gagnes.filter(function (b) { return donnees.badges.indexOf(b) < 0; });
+    var ancienRecord = donnees.record;
+    var record = S.meilleur(partie, ancienRecord);
+    delete partie.hexaOk;
+    donnees.parties.push(partie);
+    if (donnees.parties.length > 200) donnees.parties = donnees.parties.slice(-200);
+    if (record) donnees.record = { s: score, t: ms, d: partie.d };
+    donnees.badges = donnees.badges.concat(nouveaux);
+    sauver(donnees);
+
+    etat.derniere = { questions: etat.questions, res: res };
+    afficherResultats(score, ms, rates, record && ancienRecord, ancienRecord, gagnes, nouveaux, tempsEcoule);
+  }
+
+  function afficherResultats(score, ms, rates, nouveauRecord, ancienRecord, gagnes, nouveaux, tempsEcoule) {
+    $("msg-fin").textContent = tempsEcoule ? "⏱ Temps écoulé ! Les cases vides comptent fausses." : "Run terminé";
+    $("score-final").innerHTML = "";
+    $("score-final").appendChild(document.createTextNode(score));
+    $("score-final").appendChild(el("small", null, "/12"));
+    $("temps-final").textContent = "⏱ " + temps(ms);
+
+    var r = S.rang(score, ms);
+    var rz = $("rang"); rz.innerHTML = "";
+    var rb = el("div", "rang", "Rang : " + r.nom); rb.style.color = r.couleur;
+    rb.appendChild(el("small", null, r.detail)); rz.appendChild(rb);
+
+    var rec = $("record"); rec.innerHTML = "";
+    if (nouveauRecord) rec.appendChild(el("div", "record", "★ NOUVEAU RECORD ★ (avant : " + ancienRecord.s + "/12 en " + temps(ancienRecord.t) + ")"));
+
+    var bz = $("badges-neufs"); bz.innerHTML = "";
+    gagnes.forEach(function (id) {
+      var b = S.BADGES.filter(function (x) { return x.id === id; })[0];
+      var neuf = nouveaux.indexOf(id) >= 0;
+      bz.appendChild(el("span", "badge on" + (neuf ? " neuf" : ""), b.icone + " " + b.nom + (neuf ? " — débloqué !" : "")));
+    });
+
+    // Ce qui coince
+    var ids = Object.keys(rates);
+    var cz = $("coince-contenu"); cz.innerHTML = "";
+    $("coince").classList.toggle("cache", ids.length === 0);
+    if (ids.length) {
+      ids.sort(function (a, b) { return rates[b] - rates[a]; });
+      ids.forEach(function (id) {
+        cz.appendChild(el("span", "sens-ko", S.sensParId(id).label + " : " + rates[id] + "/2 raté" + (rates[id] > 1 ? "s" : "")));
+      });
+      var conseil = el("p", "petit dim", ids.some(function (id) { return rates[id] === 2; })
+        ? "Un sens raté 2 fois sur 2 : relis la méthode dans la correction, puis rejoue."
+        : "Relis la méthode sous chaque erreur, puis rejoue pour vérifier.");
+      conseil.style.margin = "8px 0 0"; cz.appendChild(conseil);
+    }
+
+    // Correction ligne par ligne
+    var corr = $("correction"); corr.innerHTML = "";
+    etat.derniere.questions.forEach(function (q, i) {
+      var s = S.sensParId(q.sens), res = etat.derniere.res[i];
+      var bloc = el("div", "q corr " + (res.ok ? "ok" : "ko"));
+      var tete = el("div", "tete");
+      var t1 = el("span"); t1.appendChild(el("b", null, (i + 1) + ". ")); t1.appendChild(document.createTextNode(s.label));
+      tete.appendChild(t1); tete.appendChild(el("span", "etoiles", q.niveau === 1 ? "★" : "★★"));
+      bloc.appendChild(tete);
+      var ligne = el("div", "ligne");
+      ligne.appendChild(el("code", null, q.question + " ="));
+      if (res.ok) {
+        ligne.appendChild(el("code", "bonne", res.donne));
+        ligne.appendChild(el("span", "verdict", "✓"));
+      } else {
+        ligne.appendChild(res.vide ? el("span", "dim", "(vide)") : el("code", "barre-txt", res.donne));
+        ligne.appendChild(el("span", "verdict", "✗"));
+        ligne.appendChild(el("span", "dim", "→"));
+        ligne.appendChild(el("code", "bonne", q.attendu));
+      }
+      bloc.appendChild(ligne);
+      if (res.note) bloc.appendChild(el("div", "note", res.note));
+      if (res.ok) {
+        var det = el("details", "methode-ok");
+        det.appendChild(el("summary", null, "méthode"));
+        det.appendChild(el("div", "methode", S.expliquer(q)));
+        bloc.appendChild(det);
+      } else {
+        bloc.appendChild(el("div", "methode", S.expliquer(q)));
+      }
+      corr.appendChild(bloc);
+    });
+
+    $("copie-etat").textContent = "";
+    $("prompt-zone").classList.add("cache");
+    montrer("resultats");
+  }
+
+  // ---------- Prompt IA ----------
+  function consigne(q) {
+    var s = S.sensParId(q.sens);
+    var extra = q.sens === "db" ? " sur 8 bits" : "";
+    return "Convertir " + (s.de === "dec" ? "le nombre décimal " : s.de === "bin" ? "le nombre binaire " : "le nombre hexadécimal ") +
+      q.question + " en " + (s.vers === "dec" ? "décimal" : s.vers === "bin" ? "binaire" + extra : "hexadécimal");
+  }
+
+  function construirePrompt() {
+    var d = etat.derniere; if (!d) return "";
+    var erreurs = [];
+    d.questions.forEach(function (q, i) { if (!d.res[i].ok) erreurs.push({ q: q, r: d.res[i] }); });
+    var lignes = [];
+    if (erreurs.length === 0) {
+      lignes.push("Tu es un tuteur pour un élève de 1re STI2D. Je m'entraîne aux conversions entre binaire, décimal et hexadécimal, sans calculatrice.");
+      lignes.push("Je viens d'avoir 12/12 sur 12 conversions simples (nombres de 4 et 8 bits, dans les 6 sens).");
+      lignes.push("");
+      lignes.push("Donne-moi 3 défis plus durs, un à la fois (par exemple : nombres sur 16 bits, une adresse IP à convertir en binaire, un message codé en hexa à décoder).");
+      lignes.push("- Attends ma réponse avant de passer au défi suivant.");
+      lignes.push("- Si je me trompe, ne me donne pas la réponse : aide-moi à trouver mon erreur avec une question.");
+      lignes.push("- À la fin, résume ce que j'ai réussi et la méthode à retenir.");
+      return lignes.join("\n");
+    }
+    lignes.push("Tu es un tuteur pour un élève de 1re STI2D. Je m'entraîne aux conversions entre binaire, décimal et hexadécimal, sans calculatrice.");
+    lignes.push("Voici les conversions où je me suis trompé :");
+    lignes.push("");
+    erreurs.forEach(function (e, k) {
+      lignes.push((k + 1) + ". " + consigne(e.q) + ".");
+      lignes.push("   Ma réponse : " + (e.r.vide ? "(je n'ai pas répondu)" : e.r.donne));
+      lignes.push("   (Pour toi, tuteur : la bonne réponse est " + e.q.attendu + ". Ne me la donne pas.)");
+    });
+    lignes.push("");
+    lignes.push("Règles :");
+    lignes.push("- Ne me donne pas directement la réponse.");
+    lignes.push("- Pour chaque erreur, aide-moi à trouver où je me suis trompé.");
+    lignes.push("- Pose-moi une seule question à la fois et attends ma réponse avant de continuer.");
+    lignes.push("- Quand j'ai compris une erreur, donne-moi un nouvel exercice du même type pour vérifier.");
+    lignes.push("- Termine en résumant ce que j'ai compris et la méthode à retenir.");
+    lignes.push("- Méthodes vues en classe : les poids 128 64 32 16 8 4 2 1 ; un chiffre hexa = un paquet de 4 bits ; A=10 … F=15.");
+    lignes.push("");
+    lignes.push("Commence par la première erreur.");
+    return lignes.join("\n");
+  }
+
+  function copierPrompt() {
+    var txt = construirePrompt();
+    var zone = $("prompt-zone"), etatCopie = $("copie-etat");
+    zone.value = txt;
+    function repli() {
+      zone.classList.remove("cache");
+      zone.focus(); zone.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      etatCopie.className = ok ? "petit copie-ok" : "petit";
+      etatCopie.textContent = ok ? "✔ Copié ! Colle-le dans l'IA." : "Sélectionne le texte ci-dessous et copie-le (appui long → Copier).";
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(txt).then(function () {
+        etatCopie.className = "petit copie-ok";
+        etatCopie.textContent = "✔ Copié ! Colle-le dans l'IA.";
+        zone.classList.remove("cache");
+      }, repli);
+    } else repli();
+  }
+
+  // ---------- Progression ----------
+  function afficherProgression() {
+    var d = charger(), z = $("prog-contenu"); z.innerHTML = "";
+    var n = d.parties.length;
+    if (!n) {
+      z.appendChild(el("p", "dim", "Aucune partie pour l'instant. Lance ton premier run !"));
+    } else {
+      var stats = el("div", "stats");
+      function stat(v, l) { var s = el("div", "stat"); s.appendChild(el("b", null, v)); s.appendChild(el("span", null, l)); stats.appendChild(s); }
+      stat(d.record ? d.record.s + "/12" : "—", "record");
+      stat(d.record ? temps(d.record.t) : "—", "temps du record");
+      stat(String(n), "parties");
+      stat(String(S.serie(d.parties)), "série en cours (10+)");
+      z.appendChild(stats);
+
+      // Graphique des 20 dernières parties
+      var der = d.parties.slice(-20), W = 600, H = 150, pad = 22, bw = (W - pad) / 20;
+      var ns = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + (H + 20));
+      svg.setAttribute("class", "graphe");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Scores des " + der.length + " dernières parties : " + der.map(function (p) { return p.s; }).join(", "));
+      [0, 6, 12].forEach(function (v) {
+        var y = H - v / 12 * (H - 10);
+        var li = document.createElementNS(ns, "line");
+        li.setAttribute("x1", pad); li.setAttribute("x2", W); li.setAttribute("y1", y); li.setAttribute("y2", y);
+        li.setAttribute("stroke", "#2a3a57"); li.setAttribute("stroke-dasharray", v ? "4 4" : "");
+        svg.appendChild(li);
+        var tx = document.createElementNS(ns, "text");
+        tx.setAttribute("x", 0); tx.setAttribute("y", y + 4); tx.setAttribute("fill", "#9fb2cc"); tx.setAttribute("font-size", "12");
+        tx.textContent = v; svg.appendChild(tx);
+      });
+      der.forEach(function (p, i) {
+        var h = Math.max(3, p.s / 12 * (H - 10));
+        var r = document.createElementNS(ns, "rect");
+        r.setAttribute("x", pad + i * bw + 3); r.setAttribute("y", H - h);
+        r.setAttribute("width", bw - 6); r.setAttribute("height", h); r.setAttribute("rx", 3);
+        r.setAttribute("fill", p.s === 12 ? "#ffd23f" : p.s >= 10 ? "#39ff88" : p.s >= 7 ? "#3ad6ff" : "#7d8fa8");
+        var titre = document.createElementNS(ns, "title");
+        titre.textContent = dateCourte(p.d) + " : " + p.s + "/12 en " + temps(p.t);
+        r.appendChild(titre);
+        svg.appendChild(r);
+      });
+      var leg = document.createElementNS(ns, "text");
+      leg.setAttribute("x", pad); leg.setAttribute("y", H + 16); leg.setAttribute("fill", "#9fb2cc"); leg.setAttribute("font-size", "12");
+      leg.textContent = "score des " + der.length + " dernières parties (de la plus ancienne à la plus récente)";
+      svg.appendChild(leg);
+      z.appendChild(svg);
+
+      // Sens qui coincent sur les 5 dernières parties
+      var compte = {};
+      d.parties.slice(-5).forEach(function (p) { (p.f || []).forEach(function (id) { compte[id] = (compte[id] || 0) + 1; }); });
+      var ids = Object.keys(compte).sort(function (a, b) { return compte[b] - compte[a]; });
+      var pc = el("p", "petit");
+      if (ids.length) {
+        pc.appendChild(el("span", "dim", "À retravailler (5 dernières parties) : "));
+        ids.forEach(function (id) { pc.appendChild(el("span", "sens-ko", S.sensParId(id).label + " ×" + compte[id])); });
+      } else pc.appendChild(el("span", "dim", "Aucun sens raté sur les 5 dernières parties. Bravo !"));
+      z.appendChild(pc);
+
+      // Historique
+      var tab = el("table", "historique");
+      var tr = el("tr"); ["Date", "Score", "Temps", "Sens ratés"].forEach(function (h) { tr.appendChild(el("th", null, h)); });
+      tab.appendChild(tr);
+      d.parties.slice(-8).reverse().forEach(function (p) {
+        var l = el("tr");
+        l.appendChild(el("td", null, dateCourte(p.d)));
+        l.appendChild(el("td", null, p.s + "/12"));
+        l.appendChild(el("td", null, temps(p.t)));
+        l.appendChild(el("td", "dim", (p.f || []).map(function (id) { return S.sensParId(id).label; }).join(", ") || "—"));
+        tab.appendChild(l);
+      });
+      var wrap = el("div"); wrap.style.overflowX = "auto"; wrap.appendChild(tab);
+      z.appendChild(wrap);
+    }
+
+    // Badges
+    var h3 = el("h3", null, "Badges"); h3.style.cssText = "font-size:15px;color:var(--cyan);margin-top:14px";
+    z.appendChild(h3);
+    var bz = el("div", "badges"); bz.style.justifyContent = "flex-start";
+    S.BADGES.forEach(function (b) {
+      var on = d.badges.indexOf(b.id) >= 0;
+      bz.appendChild(el("span", "badge " + (on ? "on" : "off"), (on ? b.icone : "?") + " " + b.nom));
+    });
+    z.appendChild(bz);
+
+    if (n) {
+      var r = el("div", "rangee");
+      var eff = el("button", "btn danger", "Effacer ma progression"); eff.type = "button";
+      eff.addEventListener("click", function () {
+        if (confirm("Effacer tout l'historique, le record et les badges sur cet appareil ?")) {
+          try { localStorage.removeItem(CLE); } catch (e) {}
+          afficherProgression();
+        }
+      });
+      r.appendChild(eff); z.appendChild(r);
+    }
+  }
+
+  // ---------- Événements ----------
+  $("btn-go").addEventListener("click", demarrer);
+  $("btn-rejouer").addEventListener("click", demarrer);
+  $("btn-accueil").addEventListener("click", function () { afficherProgression(); montrer("accueil"); });
+  $("btn-prompt").addEventListener("click", copierPrompt);
+  $("btn-abandon").addEventListener("click", function () {
+    if (confirm("Abandonner ce run ? Il ne sera pas compté.")) {
+      clearInterval(etat.minuteur); etat.fini = true; afficherProgression(); montrer("accueil");
+    }
+  });
+  $("form-jeu").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var remplies = 0;
+    for (var i = 0; i < 12; i++) if (S.nettoyer($("r" + i).value) !== "") remplies++;
+    var vides = 12 - remplies;
+    if (vides > 0 && !etat.confirmerVides) {
+      etat.confirmerVides = true;
+      $("btn-valider").textContent = "Valider quand même (" + vides + " vide" + (vides > 1 ? "s" : "") + ")";
+      return;
+    }
+    terminer(false);
+  });
+
+  afficherProgression();
+})();
+</script>
+</body>
+</html>
