@@ -658,7 +658,7 @@ if (typeof module !== "undefined") module.exports = Speedrun;
     d.questions.forEach(function (q, i) { if (!d.res[i].ok) erreurs.push({ q: q, r: d.res[i] }); });
     var lignes = [];
     if (erreurs.length === 0) {
-      lignes.push("Tu es un tuteur pour un élève de 1re STI2D. Je m'entraîne aux conversions entre binaire, décimal et hexadécimal, sans calculatrice.");
+      lignes.push("Tu es un tuteur bienveillant. Je suis élève (lycée) et je m'entraîne aux conversions entre binaire, décimal et hexadécimal, sans calculatrice. Adapte tes explications à mon niveau.");
       lignes.push("Je viens d'avoir 12/12 sur 12 conversions simples (nombres de 4 et 8 bits, dans les 6 sens).");
       lignes.push("");
       lignes.push("Donne-moi 3 défis plus durs, un à la fois (par exemple : nombres sur 16 bits, une adresse IP à convertir en binaire, un message codé en hexa à décoder).");
@@ -667,7 +667,7 @@ if (typeof module !== "undefined") module.exports = Speedrun;
       lignes.push("- À la fin, résume ce que j'ai réussi et la méthode à retenir.");
       return lignes.join("\n");
     }
-    lignes.push("Tu es un tuteur pour un élève de 1re STI2D. Je m'entraîne aux conversions entre binaire, décimal et hexadécimal, sans calculatrice.");
+    lignes.push("Tu es un tuteur bienveillant. Je suis élève (lycée) et je m'entraîne aux conversions entre binaire, décimal et hexadécimal, sans calculatrice. Adapte tes explications à mon niveau.");
     lignes.push("Voici les conversions où je me suis trompé :");
     lignes.push("");
     erreurs.forEach(function (e, k) {
